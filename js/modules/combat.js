@@ -1,5 +1,5 @@
 import { db } from '../firebase.js';
-import { doc, setDoc, runTransaction, updateDoc } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-firestore.js";
+import { doc, updateDoc } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-firestore.js";
 import { RenderUI } from '../ui/render.js';
 import { PlayerState, addExperience } from './player.js';
 import { GreatSage } from './greatsage.js';
@@ -36,7 +36,7 @@ export class CombatEngine {
     async start() {
         this.isActive = true;
         RenderUI.log(`${this.getHpTag()} ${this.getEnemyImgTag()} Um ${this.enemy.name} selvagem apareceu!`, "system");
-        await setDoc(doc(db, "active_combats", this.combatId), { playerId: this.playerId, enemy: this.enemy.name, isLooted: false, timestamp: Date.now() });
+        RenderUI.updateEnemy(this);
     }
 
     executePlayerTurn(action) {
@@ -90,6 +90,7 @@ export class CombatEngine {
             }
         }
 
+        RenderUI.updateEnemy(this);
         if (this.enemy.hp_current <= 0) this.handleEnemyDeath();
         else this.executeEnemyTurn(partyBonus);
     }
@@ -110,7 +111,7 @@ export class CombatEngine {
         }
 
         damage = Math.floor(damage * defMod);
-        PlayerState.hp_current -= damage;
+        PlayerState.hp_current = Math.max(0, PlayerState.hp_current - damage);
         PlayerState.defense_modifier = 1; 
 
         if (PlayerState.equipment && PlayerState.equipment.accessory) {
@@ -133,6 +134,7 @@ export class CombatEngine {
         document.getElementById('btn-magic').disabled = true;
         
         setTimeout(() => {
+            if (this.cancelled) return;
             PlayerState.hp_current = PlayerState.hp_max;
             PlayerState.mp_current = PlayerState.mp_max;
             PlayerState.active_buff = { turns: 0, effect: 1 };
@@ -160,6 +162,7 @@ export class CombatEngine {
             for (let i = PlayerState.quests.length - 1; i >= 0; i--) {
                 let q = PlayerState.quests[i];
                 let qData = GAME_CONFIG.QUESTS[q.id];
+                if (!qData) continue;
                 if (qData.target === this.enemy.id) {
                     q.progress += 1;
                     if (q.progress >= qData.required) {
@@ -213,21 +216,19 @@ export class CombatEngine {
         await updateDoc(doc(db, "player_core", this.playerId), { 
             current_zone: PlayerState.current_zone,
             zone_progress: PlayerState.zone_progress,
-            highest_zone: PlayerState.highest_zone || PlayerState.current_zone
+            highest_zone: PlayerState.highest_zone || PlayerState.current_zone,
+            wallet: PlayerState.wallet, hp_current: PlayerState.hp_current, mp_current: PlayerState.mp_current
         });
 
         RenderUI.log("Procurando nova assinatura mágica (3s)...", "system");
-        setTimeout(() => document.dispatchEvent(new CustomEvent('spawnNextEnemy')), 3000);
+        setTimeout(() => { if (!this.cancelled) document.dispatchEvent(new CustomEvent('spawnNextEnemy')); }, 3000);
     }
 
     async executePredator() {
         RenderUI.log("Ativando [Predador]...", "system");
+        if (this.looted || this.cancelled) return;
+        this.looted = true;
         try {
-            await runTransaction(db, async (t) => {
-                const docRef = await t.get(doc(db, "active_combats", this.combatId));
-                if (docRef.data().isLooted) throw new Error("ALREADY_LOOTED");
-                t.update(doc(db, "active_combats", this.combatId), { isLooted: true });
-            });
             RenderUI.log(`[Predador] Concluído.`, "sage");
             
             const formKey = this.enemy.id.split('_')[1] === '001' ? 'goblin' : 
@@ -277,12 +278,9 @@ export class CombatEngine {
         if (PlayerState.mp_current < cost) return RenderUI.log("Magicules insuficientes!", "damage");
 
         RenderUI.log("Canalizando Magicules...", "system");
+        if (this.looted || this.cancelled) return;
+        this.looted = true;
         try {
-            await runTransaction(db, async (t) => {
-                const docRef = await t.get(doc(db, "active_combats", this.combatId));
-                if (docRef.data().isLooted) throw new Error("ALREADY_LOOTED");
-                t.update(doc(db, "active_combats", this.combatId), { isLooted: true });
-            });
             PlayerState.mp_current -= cost;
             await updateDoc(doc(db, "player_core", this.playerId), { mp_current: PlayerState.mp_current });
             RenderUI.updateHUD(PlayerState);

@@ -33,6 +33,7 @@ export async function initPlayer(uid) {
         if (PlayerState.has_seen_tutorial === undefined) { PlayerState.has_seen_tutorial = false; needsUpdate = true; }
         if (!PlayerState.player_tag) { PlayerState.player_tag = generatePlayerTag(); needsUpdate = true; }
         
+        if (!PlayerState.last_village_update) { PlayerState.last_village_update = Date.now(); needsUpdate = true; }
         if (needsUpdate) await setDoc(playerRef, PlayerState, { merge: true });
     } else {
         PlayerState = {
@@ -56,7 +57,7 @@ export async function getLeaderboard() {
     try {
         const playersRef = collection(db, "player_core");
         // Ordena por Nível decrescente e limita aos 50 melhores
-        const q = query(playersRef, orderBy("level", "desc"), limit(50));
+        const q = query(playersRef, orderBy("rank", "desc"), limit(200));
         const snapshot = await getDocs(q);
         
         let leaderboard = [];
@@ -69,7 +70,7 @@ export async function getLeaderboard() {
                 rank: data.rank || 0
             });
         });
-        return leaderboard;
+        return leaderboard.sort((a, b) => b.rank - a.rank || b.level - a.level).slice(0, 50);
     } catch (e) {
         console.error("Erro ao buscar o Ranking: ", e);
         return [];

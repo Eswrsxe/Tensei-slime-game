@@ -1,5 +1,5 @@
 import { db } from '../firebase.js';
-import { doc, setDoc } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-firestore.js";
+import { doc, setDoc, updateDoc } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-firestore.js";
 import { PlayerState } from './player.js';
 import { RenderUI } from '../ui/render.js';
 
@@ -18,7 +18,7 @@ export const InventorySystem = {
         await setDoc(doc(db, "player_core", playerId), { inventory: PlayerState.inventory }, { merge: true });
     },
 
-    async toggleEquip(playerId, itemId) {
+    async toggleEquip(playerId, itemId, engine) {
         const item = this.ITEMS[itemId];
         if (!item || item.type === 'consumable') return;
 
@@ -33,7 +33,7 @@ export const InventorySystem = {
         await setDoc(doc(db, "player_core", playerId), { equipment: PlayerState.equipment }, { merge: true });
         
         // Dispara uma atualização total do modal para refletir os 3 slots
-        RenderUI.renderInventoryModal(playerId);
+        RenderUI.renderInventoryModal(playerId, engine);
         
         // Atualiza a tela de combate para caso existam alterações visuais
         import('../ui/render.js').then(r => r.RenderUI.updateHUD(PlayerState));
@@ -51,7 +51,7 @@ export const InventorySystem = {
         PlayerState.inventory[itemId] -= 1;
         if (PlayerState.inventory[itemId] === 0) delete PlayerState.inventory[itemId];
 
-        await setDoc(doc(db, "player_core", playerId), { inventory: PlayerState.inventory }, { merge: true });
+        await updateDoc(doc(db, "player_core", playerId), { inventory: PlayerState.inventory });
         RenderUI.updateHUD(PlayerState);
         RenderUI.renderInventoryModal(playerId, combatEngineInstance);
         

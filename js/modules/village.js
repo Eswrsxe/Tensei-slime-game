@@ -108,6 +108,7 @@ export const VillageSystem = {
         RenderUI.log(`《 Grande Sábio 》 Viagem Rápida concluída: ${GAME_CONFIG.ZONES[zoneId].name}`, "sage");
         RenderUI.updateZoneUI(zoneId);
         RenderUI.renderVillageModal(playerId, 'map');
+        document.dispatchEvent(new CustomEvent('spawnNextEnemy'));
     },
 
     async toggleAutoAdvance(playerId) {
@@ -134,10 +135,10 @@ export const VillageSystem = {
         const zone = PlayerState.expedition_zone || 1;
 
         let exp = 0, coins = 0, potions = 0;
-        if (zone === 1) { potions = Math.floor(minutesPassed * villageWorkers * 0.2 * multiplier); exp = Math.floor(minutesPassed * villageWorkers * 2 * multiplier); coins = Math.floor(minutesPassed * villageWorkers * 5 * multiplier); }
-        else if (zone === 2) { potions = Math.floor(minutesPassed * villageWorkers * 0.1 * multiplier); exp = Math.floor(minutesPassed * villageWorkers * 5 * multiplier); coins = Math.floor(minutesPassed * villageWorkers * 10 * multiplier); }
-        else if (zone === 3) { potions = Math.floor(minutesPassed * villageWorkers * 0.05 * multiplier); exp = Math.floor(minutesPassed * villageWorkers * 12 * multiplier); coins = Math.floor(minutesPassed * villageWorkers * 8 * multiplier); }
-        else if (zone >= 4) { potions = Math.floor(minutesPassed * villageWorkers * 0.02 * multiplier); exp = Math.floor(minutesPassed * villageWorkers * 8 * multiplier); coins = Math.floor(minutesPassed * villageWorkers * 25 * multiplier); }
+        if (zone === 1) { potions = Math.floor(minutesPassed * villageWorkers * 0.2 * multiplier + Math.random()); exp = Math.floor(minutesPassed * villageWorkers * 2 * multiplier); coins = Math.floor(minutesPassed * villageWorkers * 5 * multiplier); }
+        else if (zone === 2) { potions = Math.floor(minutesPassed * villageWorkers * 0.1 * multiplier + Math.random()); exp = Math.floor(minutesPassed * villageWorkers * 5 * multiplier); coins = Math.floor(minutesPassed * villageWorkers * 10 * multiplier); }
+        else if (zone === 3) { potions = Math.floor(minutesPassed * villageWorkers * 0.05 * multiplier + Math.random()); exp = Math.floor(minutesPassed * villageWorkers * 12 * multiplier); coins = Math.floor(minutesPassed * villageWorkers * 8 * multiplier); }
+        else if (zone >= 4) { potions = Math.floor(minutesPassed * villageWorkers * 0.02 * multiplier + Math.random()); exp = Math.floor(minutesPassed * villageWorkers * 8 * multiplier); coins = Math.floor(minutesPassed * villageWorkers * 25 * multiplier); }
 
         PlayerState.wallet += coins;
         if (potions > 0) await InventorySystem.addItem(playerId, 'magicule_potion', potions);
