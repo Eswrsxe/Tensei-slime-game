@@ -12,12 +12,17 @@ import { InventorySystem } from './modules/inventory.js';
 let currentCombat = null;
 let isAutoMode = false;
 let autoTimer = null;
-let activeEvent = null; 
+let activeEvent = null;
+let booted = false, answering = false;
+document.addEventListener('error', e => { if (e.target.tagName === 'IMG') e.target.style.visibility = 'hidden'; }, true);
+document.addEventListener('load', e => { if (e.target.tagName === 'IMG') e.target.style.visibility = ''; }, true);
 
 document.addEventListener('DOMContentLoaded', () => {
     RenderUI.log("Sistema Inicializando...", "system");
     onAuthStateChanged(auth, async (user) => {
         if (user) {
+            if (booted) return;
+            booted = true;
             await initPlayer(user.uid);
             
             if (user.providerData.some(p => p.providerId === 'google.com')) {
@@ -27,21 +32,19 @@ document.addEventListener('DOMContentLoaded', () => {
 
             const report = await VillageSystem.processExpeditionGains(user.uid, true);
             if (report && (report.exp > 0 || report.coins > 0 || report.potions > 0)) {
+                const { addExperience } = await import('./modules/player.js');
+                await addExperience(user.uid, report.exp);
                 RenderUI.showOfflineReport(report);
-                document.getElementById('btn-collect-offline').onclick = () => {
-                    import('./modules/player.js').then(m => m.addExperience(user.uid, report.exp));
-                    document.getElementById('offline-modal').classList.add('hidden');
-                    startNewEncounter();
-                };
+                document.getElementById('btn-collect-offline').onclick = () => { closeAllModals(); startNewEncounter(); };
             } else {
                 startNewEncounter();
             }
             setupControls();
             setInterval(() => {
-                if (currentCombat && currentCombat.isActive) VillageSystem.processExpeditionGains(user.uid, false);
+                VillageSystem.processExpeditionGains(user.uid, false);
             }, 60000);
         } else {
-            signInAnonymously(auth);
+            signInAnonymously(auth).catch(() => RenderUI.log('Sem conexão. Verifique a internet e recarregue a página.', 'damage'));
         }
     });
 });
@@ -49,6 +52,10 @@ document.addEventListener('DOMContentLoaded', () => {
 document.addEventListener('spawnNextEnemy', () => startNewEncounter());
 
 function startNewEncounter() {
+    if (activeEvent) return;
+    if (currentCombat) { currentCombat.cancelled = true; currentCombat.isActive = false; RenderUI.updateEnemy(null); }
+    document.getElementById('btn-predator').disabled = true;
+    document.getElementById('btn-name-monster').disabled = true;
     if (!PlayerState.has_seen_tutorial && !isAutoMode) {
         triggerTutorialEvent();
         return;
@@ -138,7 +145,7 @@ function triggerRandomEvent() {
 }
 
 function processChatInput() {
-    if (!activeEvent) return;
+    if (!activeEvent || answering) return;
     const inputField = document.getElementById('chat-input');
     const answer = inputField.value.trim().toUpperCase();
     inputField.value = '';
@@ -147,6 +154,7 @@ function processChatInput() {
         return RenderUI.log(`《 Grande Sábio 》 Comando inválido. Use A, B ou C.`, "damage");
     }
 
+    answering = true;
     const choice = activeEvent.options[answer];
     RenderUI.log(`[Você]: ${choice.text}`, "heal");
     
@@ -182,6 +190,7 @@ function processChatInput() {
         }
         
         activeEvent = null;
+        answering = false;
         document.getElementById('chat-panel').classList.add('hidden');
         RenderUI.log("Procurando nova assinatura mágica (3s)...", "system");
         setTimeout(() => startNewEncounter(), 3000);
@@ -264,7 +273,8 @@ async function autoBattleLoop() {
             currentCombat.executePredator();
         }
     }
-    autoTimer = setTimeout(autoBattleLoop, 1500); 
+    clearTimeout(autoTimer);
+    if (isAutoMode) autoTimer = setTimeout(autoBattleLoop, 1500);
 }
 
 function setupControls() {
@@ -295,9 +305,10 @@ function setupControls() {
         RenderUI.renderGuildModal('ranking', null); // Mostra o "Carregando"
         const { getLeaderboard } = await import('./modules/player.js');
         const lbData = await getLeaderboard();
-        RenderUI.renderGuildModal('ranking', lbData); // Renderiza a lista
+        if (document.getElementById('tab-ranking').classList.contains('active')) RenderUI.renderGuildModal('ranking', lbData); // Renderiza a lista
     };
 
+    document.querySelectorAll('.modal:not(#offline-modal)').forEach(m => m.addEventListener('click', e => { if (e.target === m) closeAllModals(); }));
     document.getElementById('btn-send-chat').onclick = () => processChatInput();
     document.getElementById('chat-input').addEventListener('keypress', function(e) { if (e.key === 'Enter') processChatInput(); });
 
