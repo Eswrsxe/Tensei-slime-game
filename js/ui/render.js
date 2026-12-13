@@ -1,7 +1,28 @@
 import { getExpNeededForNextLevel, PlayerState } from '../modules/player.js';
 import { GAME_CONFIG } from '../data/gameConfig.js';
 
+const esc = v => String(v).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+
 export const RenderUI = {
+    updateEnemy(c) {
+        const card = document.getElementById('enemy-card');
+        card.classList.toggle('hidden', !c);
+        if (!c) return;
+        const hp = Math.max(0, c.enemy.hp_current);
+        card.classList.toggle('boss', c.isBoss);
+        document.getElementById('enemy-img').src = c.enemy.img || '';
+        document.getElementById('enemy-name').innerText = c.enemy.name;
+        document.getElementById('enemy-hp').style.width = `${hp / c.enemy.hp_max * 100}%`;
+        document.getElementById('enemy-hp-text').innerText = `${hp}/${c.enemy.hp_max}`;
+        this.updateZoneInfo();
+    },
+
+    updateZoneInfo() {
+        const z = GAME_CONFIG.ZONES[Math.min(PlayerState.current_zone, 5)];
+        const n = Math.min(PlayerState.zone_progress, z.kills_to_boss);
+        document.getElementById('zone-info').innerText = `${z.name}: ${n}/${z.kills_to_boss} até o chefe`;
+    },
+
     formatCurrency(totalCopper) {
         if (!totalCopper || totalCopper <= 0) return '<span style="color:#e69138; font-weight:bold;">0 Cobre</span>';
         const stellar = Math.floor(totalCopper / 1000000);
@@ -69,7 +90,8 @@ export const RenderUI = {
         const display = document.getElementById('combat-display');
         const zoneData = GAME_CONFIG.ZONES[zoneId] || GAME_CONFIG.ZONES[5];
         display.className = '';
-        display.classList.add(zoneData.class);
+        display.classList.add(zoneId >= 5 ? 'zone-5' : zoneData.class);
+        this.updateZoneInfo();
     },
 
     log(message, type = 'info') {
@@ -83,6 +105,7 @@ export const RenderUI = {
         const time = new Date().toLocaleTimeString([], { hour12: false });
         entry.innerHTML = `<span class="timestamp">[${time}]</span> ${message}`;
         logArea.appendChild(entry);
+        while (logArea.children.length > 150) logArea.firstChild.remove();
         setTimeout(() => { entry.scrollIntoView({ behavior: 'smooth', block: 'end' }); }, 15);
     },
 
@@ -162,7 +185,7 @@ export const RenderUI = {
                         <span style="color:${posColor}; font-weight:bold; font-size:18px; width: 25px; text-align: center;">#${index + 1}</span>
                         <img src="${rankData.img}" style="width:30px; height:30px; border-radius:4px; border:1px solid ${rankData.color || '#30363d'};">
                         <div class="item-info" style="flex:1;">
-                            <span class="item-name" style="color: ${rankData.color || '#c9d1d9'};">${player.name} <span style="color:#8b949e; font-size:10px; font-family:monospace;">${player.tag}</span></span>
+                            <span class="item-name" style="color: ${rankData.color || '#c9d1d9'};">${esc(player.name)} <span style="color:#8b949e; font-size:10px; font-family:monospace;">${esc(player.tag)}</span></span>
                             <span class="item-desc">${rankData.name}</span>
                         </div>
                         <div style="font-weight:bold; color:#58a6ff; font-size:16px;">Lvl ${player.level}</div>
@@ -211,7 +234,7 @@ export const RenderUI = {
                 const div = document.createElement('div');
                 div.className = 'item-slot';
                 div.innerHTML = `<div class="item-info" style="flex:1;"><span class="item-name" style="color: ${item.type === 'consumable' ? '#c9d1d9' : '#d2a8ff'};">${item.name} (x${qty})</span><span class="item-desc">${item.desc}</span></div><button class="use-btn" style="background: ${item.type === 'consumable' ? '#238636' : btnColor};">${btnText}</button>`;
-                div.querySelector('.use-btn').onclick = () => { if (item.type === 'consumable') InventorySystem.useItem(playerId, itemId, combatEngine); else InventorySystem.toggleEquip(playerId, itemId); };
+                div.querySelector('.use-btn').onclick = () => { if (item.type === 'consumable') InventorySystem.useItem(playerId, itemId, combatEngine); else InventorySystem.toggleEquip(playerId, itemId, combatEngine); };
                 container.appendChild(div);
             });
         });
