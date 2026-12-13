@@ -80,3 +80,47 @@ body {
 .tab-btn.active { background: #1f6feb; color: white; border-color: #388bfd; }
 
 @keyframes fadeIn { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
+
+/* ===== v6.1: visual ===== */
+body { font-family: system-ui, -apple-system, "Segoe UI", sans-serif; background: radial-gradient(circle at 50% 0, #17304f, #05080f 70%); }
+#game-container { background: #0e1524; }
+#hud, #action-panel { background: #080d18; border-color: #24344f; }
+#hud { padding: 12px; }
+#player-avatar { width: 40px !important; height: 40px !important; border-radius: 50% !important; border: 2px solid #5ec8ff !important; }
+.bar-container { border-radius: 99px; background: #1a2438; }
+.fill { border-radius: 99px; }
+.fill.hp { background: linear-gradient(90deg, #a61e3a, #ff5d6c); }
+.fill.mp { background: linear-gradient(90deg, #1555c0, #4cc4ff); }
+.fill.exp { background: linear-gradient(90deg, #7048c8, #c9a2ff); }
+.bar-container span { white-space: nowrap; font-variant-numeric: tabular-nums; }
+
+#combat-display { padding: 0 12px 12px; }
+#combat-display.zone-1 { background: linear-gradient(#0b1220, #15263f); }
+#combat-display.zone-2 { background: linear-gradient(#0a1612, #12392a); }
+#combat-display.zone-3 { background: linear-gradient(#140f20, #352047); }
+#combat-display.zone-4 { background: linear-gradient(#180d0d, #47201a); }
+#combat-display.zone-5 { background: linear-gradient(#0c0c22, #3a2f66); }
+#enemy-card { position: sticky; top: 0; z-index: 5; display: flex; gap: 12px; align-items: center; margin: 0 -12px 10px; padding: 10px 12px; background: #0b1120ee; border-bottom: 1px solid #24344f; }
+#enemy-card.boss { border-bottom: 2px solid #ffb347; }
+#enemy-img { width: 56px; height: 56px; border-radius: 12px; object-fit: cover; }
+.enemy-data { flex: 1; min-width: 0; }
+.enemy-data .bar-container { margin: 5px 0 3px; }
+#zone-info { color: #93a4bf; }
+.log-entry { font-size: 13px; }
+.log-entry img { object-fit: cover; }
+.timestamp { display: none; }
+
+#action-panel { grid-template-columns: repeat(4, 1fr); gap: 7px; padding: 10px 10px calc(10px + env(safe-area-inset-bottom)); }
+#btn-attack, #btn-defend { grid-column: span 2; }
+#btn-magic, #action-panel > div { grid-column: span 4 !important; }
+.action-btn { border-radius: 10px; min-height: 44px; padding: 8px 4px; background: #16213a; border-color: #2b3d5e; font-family: inherit; transition: transform .08s; }
+.action-btn:active:not(:disabled) { transform: scale(.96); }
+#btn-attack { background: #8f2439; border-color: #d1495f; color: #fff; }
+#btn-inventory, #btn-skills, #btn-guild, #btn-village { font-size: 11px; text-transform: none; }
+.modal-content { background: #111a2d; border-color: #2b3d5e; border-radius: 16px; }
+.item-slot { gap: 8px; background: #18233a; border-color: #2b3d5e; border-radius: 10px; }
+.use-btn, .tab-btn, .form-btn { border-radius: 8px; min-height: 36px; font-family: inherit; }
+.form-btn { background: #18233a; color: #e6edf7; border: 1px solid #2b3d5e; padding: 10px; cursor: pointer; }
+.form-btn.active { border-color: #5ec8ff; background: #173657; }
+button:focus-visible, input:focus-visible { outline: 2px solid #5ec8ff; outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
