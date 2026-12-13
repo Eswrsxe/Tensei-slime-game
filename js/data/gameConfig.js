@@ -1,6 +1,6 @@
 export const GAME_CONFIG = {
     STARTING_STATS: { HP: 50, MP: 20 },
-    LEVEL_CURVE: { base_exp: 50, multiplier: 1.5 },
+    LEVEL_CURVE: { base_exp: 50, multiplier: 1.12 },
     
     // As imagens ficam armazenadas na propriedade "img"
     RANKS: {
